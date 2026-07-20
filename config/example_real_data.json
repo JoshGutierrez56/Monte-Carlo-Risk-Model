@@ -1,0 +1,15 @@
+{
+  "years": 5,
+  "dt": 0.25,
+  "sofr_start": 0.040748,
+  "sofr_mean": 0.035504,
+  "sofr_vol": 0.016,
+  "mean_reversion": 0.05,
+  "noi_base": 11278069.0,
+  "noi_growth_ann": 0.015,
+  "noi_vol_q": 0.015,
+  "senior_balance": 116268750.0,
+  "mezz_balance": 38756250.0,
+  "senior_spread": 0.016,
+  "mezz_spread": 0.058
+}

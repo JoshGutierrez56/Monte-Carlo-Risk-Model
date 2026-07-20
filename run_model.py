@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -10,17 +11,63 @@ import numpy as np
 import pandas as pd
 
 
-def simulate(n_paths: int = 200_000, seed: int = 42) -> tuple[dict, pd.DataFrame, dict]:
-    years, dt = 5, 0.25
+@dataclass(frozen=True)
+class ModelConfig:
+    """Calibratable inputs; defaults reproduce the committed case study."""
+
+    years: int = 5
+    dt: float = 0.25
+    sofr_start: float = 0.040748
+    sofr_mean: float = 0.035504
+    sofr_vol: float = 0.016
+    mean_reversion: float = 0.05
+    noi_base: float = 11_278_069.0
+    noi_growth_ann: float = 0.015
+    noi_vol_q: float = 0.015
+    senior_balance: float = 116_268_750.0
+    mezz_balance: float = 38_756_250.0
+    senior_spread: float = 0.016
+    mezz_spread: float = 0.058
+
+    def validate(self) -> None:
+        if self.years <= 0 or not 0 < self.dt <= 1:
+            raise ValueError("years and dt must be positive with dt <= 1")
+        if self.sofr_vol < 0 or self.noi_vol_q < 0:
+            raise ValueError("volatilities must be non-negative")
+        if self.noi_base <= 0 or self.senior_balance < 0 or self.mezz_balance < 0:
+            raise ValueError("NOI and balances must be valid")
+
+
+def load_config(path: Path) -> ModelConfig:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    allowed = set(ModelConfig.__dataclass_fields__)
+    unknown = set(payload).difference(allowed)
+    if unknown:
+        raise ValueError(f"unknown model-config fields: {sorted(unknown)}")
+    config = ModelConfig(**payload)
+    config.validate()
+    return config
+
+
+def simulate(
+    n_paths: int = 200_000,
+    seed: int = 42,
+    config: ModelConfig | None = None,
+) -> tuple[dict, pd.DataFrame, dict]:
+    config = config or ModelConfig()
+    config.validate()
+    years, dt = config.years, config.dt
     steps = int(years / dt)
     rng = np.random.default_rng(seed)
 
-    sofr_start, sofr_mean, sofr_vol, alpha = 0.040748, 0.035504, 0.016, 0.05
-    noi_base, noi_growth_ann, noi_vol_q = 11_278_069.0, 0.015, 0.015
-    senior_bal, mezz_bal = 116_268_750.0, 38_756_250.0
-    senior_spread, mezz_spread = 0.016, 0.058
+    sofr_start, sofr_mean, sofr_vol, alpha = (
+        config.sofr_start, config.sofr_mean, config.sofr_vol, config.mean_reversion
+    )
+    noi_base, noi_growth_ann, noi_vol_q = config.noi_base, config.noi_growth_ann, config.noi_vol_q
+    senior_bal, mezz_bal = config.senior_balance, config.mezz_balance
+    senior_spread, mezz_spread = config.senior_spread, config.mezz_spread
 
-    ramp_end = int(3 / dt)
+    ramp_end = min(int(3 / dt), steps - 1)
     dscr_floor = np.full(steps, 1.20)
     debt_yield_floor = np.full(steps, 0.075)
     for period in range(ramp_end + 1):
@@ -72,6 +119,7 @@ def simulate(n_paths: int = 200_000, seed: int = 42) -> tuple[dict, pd.DataFrame
         "seed": seed,
         "paths": n_paths,
         "years": years,
+        "model_config": asdict(config),
         "probability_any_breach": round(float(breach.any(axis=0).mean()), 6),
         "probability_any_dscr_breach": round(float(dscr_breach.any(axis=0).mean()), 6),
         "probability_any_debt_yield_breach": round(float(debt_yield_breach.any(axis=0).mean()), 6),
@@ -118,8 +166,11 @@ def main() -> None:
     parser.add_argument("--paths", type=int, default=200_000)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", type=Path, default=Path("results"))
+    parser.add_argument("--config", type=Path,
+                        help="JSON model inputs; restricted deal files belong under data/private")
     args = parser.parse_args()
-    summary, by_quarter, paths = simulate(args.paths, args.seed)
+    config = load_config(args.config) if args.config else ModelConfig()
+    summary, by_quarter, paths = simulate(args.paths, args.seed, config)
     write_results(summary, by_quarter, paths, args.output)
     print(json.dumps(summary, indent=2))
 

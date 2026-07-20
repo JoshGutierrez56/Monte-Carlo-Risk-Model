@@ -56,14 +56,32 @@ python run_model.py --paths 1000000 --seed 42
 
 ## Real-data upgrade assessment
 
-**Status: feasible as a calibrated credit-risk model, but WRDS/news/options access is only part of the required data.**
+**Status: configurable calibration layer and ORATS/WRDS readiness probes implemented; deal-level calibration remains pending.**
 
-- Calibrate rates from an approved SOFR history and estimate rate dynamics on a declared window. Rate-option or cap/floor data can inform forward-rate volatility if the options entitlement covers those instruments.
+- `--config` now accepts validated JSON inputs for rates, NOI, balances, and spreads. The committed `config/example_real_data.json` reproduces the existing case-study assumptions.
+- ORATS is used only for a listed-real-estate ETF stress proxy (`VNQ`/`IYR`). It is not described as cap/floor or direct property data and does not silently calibrate the core simulation.
 - Calibrate NOI growth, volatility, seasonality, and property-level correlation from authorized asset histories or a commercial real-estate source such as internal operating statements, Trepp, CoStar, MSCI/PREA, or another licensed dataset.
 - Encode actual loan balances, spreads, amortization, hedges, covenant definitions, cure rights, capex, lease rollover, and refinancing assumptions from dated documents.
 - News can define separately documented macro or tenant stress scenarios; it should not be used to tune paths retrospectively. Equity WRDS data alone is not a substitute for property and loan performance data.
 
-The existing engine can accept calibrated parameters after a configuration/input layer is added, but it does not currently connect to WRDS or any property, news, or derivatives provider.
+The engine now accepts calibrated parameters and includes metadata-only provider checks. A defensible live model still requires authorized property histories and loan documents beyond WRDS and ORATS.
+
+### Credentialed setup
+
+```bash
+pip install -r requirements-live.txt
+python scripts/check_orats_access.py
+python scripts/check_wrds_access.py
+python run_model.py --config config/example_real_data.json --paths 200000
+```
+
+The bounded ORATS check can run independently:
+
+```bash
+python scripts/check_orats_access.py --live --trade-date 2024-01-31
+```
+
+At the PC, use `python scripts/check_wrds_access.py --live` to inspect CRSP/Compustat access. Restricted deal inputs belong under ignored `data/private/`.
 
 ## Limitations
 
