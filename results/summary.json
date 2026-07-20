@@ -1,0 +1,12 @@
+{
+  "data_boundary": "deterministic Monte Carlo from stated assumptions; not observed loan performance",
+  "seed": 42,
+  "paths": 200000,
+  "years": 5,
+  "probability_any_breach": 0.89758,
+  "probability_any_dscr_breach": 0.801575,
+  "probability_any_debt_yield_breach": 0.55805,
+  "median_maturity_dscr": 1.179166,
+  "p05_maturity_dscr": 0.651716,
+  "median_maturity_debt_yield": 0.078393
+}
