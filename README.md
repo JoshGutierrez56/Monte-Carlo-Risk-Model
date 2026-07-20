@@ -54,6 +54,17 @@ python run_model.py --paths 1000000 --seed 42
 - `2025 AEW Kazantis Case Study.pdf`: supporting case-study document
 - `results/`: committed reproducible outputs
 
+## Real-data upgrade assessment
+
+**Status: feasible as a calibrated credit-risk model, but WRDS/news/options access is only part of the required data.**
+
+- Calibrate rates from an approved SOFR history and estimate rate dynamics on a declared window. Rate-option or cap/floor data can inform forward-rate volatility if the options entitlement covers those instruments.
+- Calibrate NOI growth, volatility, seasonality, and property-level correlation from authorized asset histories or a commercial real-estate source such as internal operating statements, Trepp, CoStar, MSCI/PREA, or another licensed dataset.
+- Encode actual loan balances, spreads, amortization, hedges, covenant definitions, cure rights, capex, lease rollover, and refinancing assumptions from dated documents.
+- News can define separately documented macro or tenant stress scenarios; it should not be used to tune paths retrospectively. Equity WRDS data alone is not a substitute for property and loan performance data.
+
+The existing engine can accept calibrated parameters after a configuration/input layer is added, but it does not currently connect to WRDS or any property, news, or derivatives provider.
+
 ## Limitations
 
 - Assumptions are stylized and should be sensitized, not treated as calibrated forecasts.
